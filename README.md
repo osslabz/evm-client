@@ -74,3 +74,7 @@ Tests tagged `live` call a public RPC node and are excluded from the build. Run 
 ```bash
 mvn test -Dgroups=live -Dsurefire.excluded.groups=
 ```
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).
