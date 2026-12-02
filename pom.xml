@@ -6,10 +6,8 @@
     <artifactId>evm-client</artifactId>
     <version>0.1.1-SNAPSHOT</version>
 
-    <name>EvmClient (${project.groupId}:${project.artifactId})</name>
-    <description>A simple wrapper around web3j to simplify common use-cases. Also provides pre-configured information
-        to access other EVM-compatible chains except Ethereum itself (e.g. Avalanche).
-    </description>
+    <name>${project.groupId}:${project.artifactId}</name>
+    <description>Thin web3j wrapper that reads ERC-20 token details and balances on EVM chains.</description>
     <url>https://github.com/osslabz/evm-client</url>
 
     <properties>
