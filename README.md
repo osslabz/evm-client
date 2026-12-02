@@ -8,9 +8,8 @@ EvmClient
 EvmClient is a thin wrapper around [web3j](https://github.com/web3j/web3j "Web3j: Web3 Java Ethereum Ðapp API")  which
 provides some convenient methods to get ERC20 contract details, check balances etc.
 
-One author, two releases on Maven Central, and the newest of them, 0.0.14, is from June 2023. The tests that call
-Avalanche mainnet are tagged `live` and run only with `-Dsurefire.excluded.groups=`, the rest run offline, and there is
-no API stability guarantee.
+The tests that call Avalanche mainnet are tagged `live` and run only with `-Dsurefire.excluded.groups=`. The API is 0.x
+and can still change.
 
 Features:
 ---------
