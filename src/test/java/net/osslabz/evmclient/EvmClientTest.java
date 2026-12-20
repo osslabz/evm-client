@@ -1,7 +1,6 @@
 package net.osslabz.evmclient;
 
 import ch.qos.logback.classic.Level;
-import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.net.ConnectException;
@@ -22,6 +21,7 @@ import org.web3j.abi.datatypes.generated.Uint256;
 import org.web3j.protocol.exceptions.ClientConnectionException;
 import org.web3j.protocol.http.HttpService;
 import org.web3j.protocol.websocket.WebSocketClient;
+import tools.jackson.databind.JsonNode;
 
 public class EvmClientTest {
 
