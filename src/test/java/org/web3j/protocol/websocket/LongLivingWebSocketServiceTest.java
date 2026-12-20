@@ -1,14 +1,9 @@
 package org.web3j.protocol.websocket;
 
 import ch.qos.logback.classic.Level;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.reactivex.Flowable;
 import io.reactivex.subscribers.TestSubscriber;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigInteger;
 import java.net.ConnectException;
 import java.util.Collections;
@@ -28,11 +23,16 @@ import org.web3j.protocol.core.Request;
 import org.web3j.protocol.core.methods.response.EthBlockNumber;
 import org.web3j.protocol.core.methods.response.EthSubscribe;
 import org.web3j.protocol.websocket.events.NewHeadsNotification;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 @Timeout(30)
 public class LongLivingWebSocketServiceTest {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = new JsonMapper();
 
     private static final String SUBSCRIPTION_ID = "0xcd0c3e8af590364c09d0fa6a1210faf5";
 
@@ -251,10 +251,6 @@ public class LongLivingWebSocketServiceTest {
     }
 
     private static JsonNode parse(String message) {
-        try {
-            return OBJECT_MAPPER.readTree(message);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return OBJECT_MAPPER.readTree(message);
     }
 }

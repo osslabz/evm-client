@@ -12,11 +12,6 @@
  */
 package org.web3j.protocol.websocket;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.reactivex.BackpressureStrategy;
 import io.reactivex.Flowable;
 import io.reactivex.subjects.BehaviorSubject;
@@ -47,6 +42,11 @@ import org.web3j.protocol.core.Response;
 import org.web3j.protocol.core.methods.response.EthSubscribe;
 import org.web3j.protocol.core.methods.response.EthUnsubscribe;
 import org.web3j.protocol.websocket.events.Notification;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Web socket service that allows to interact with JSON-RPC via WebSocket protocol.
@@ -73,6 +73,7 @@ public class LongLivingWebSocketService implements Web3jService {
     private final ScheduledExecutorService executor;
     // Object mapper to map incoming JSON objects
     private final ObjectMapper objectMapper;
+    private final boolean includeRawResponses;
 
     // Map of a sent request id to objects necessary to process this request
     private Map<Long, WebSocketRequest<?>> requestForId = new ConcurrentHashMap<>();
@@ -94,7 +95,8 @@ public class LongLivingWebSocketService implements Web3jService {
             WebSocketClient webSocketClient, ScheduledExecutorService executor, boolean includeRawResponses) {
         this.webSocketClient = webSocketClient;
         this.executor = executor;
-        this.objectMapper = ObjectMapperFactory.getObjectMapper(includeRawResponses);
+        this.objectMapper = ObjectMapperFactory.getObjectMapper();
+        this.includeRawResponses = includeRawResponses;
         this.webSocketClient.setConnectionLostTimeout(15);
     }
 
@@ -176,7 +178,7 @@ public class LongLivingWebSocketService implements Web3jService {
         requestForId.put(requestId, new WebSocketRequest<>(result, responseType));
         try {
             sendRequest(request, requestId);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             closeRequest(requestId, e);
         }
 
@@ -215,14 +217,14 @@ public class LongLivingWebSocketService implements Web3jService {
 
         try {
             sendBatchRequest(requests, requestId);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             closeRequest(requestId, e);
         }
 
         return result;
     }
 
-    private void sendRequest(Request request, long requestId) throws JsonProcessingException {
+    private void sendRequest(Request request, long requestId) throws JacksonException {
         String payload = objectMapper.writeValueAsString(request);
         forceOpenConnection();
         log.debug("Sending request: {}", payload);
@@ -230,7 +232,7 @@ public class LongLivingWebSocketService implements Web3jService {
         setRequestTimeout(requestId);
     }
 
-    private void sendBatchRequest(BatchRequest request, long requestId) throws JsonProcessingException {
+    private void sendBatchRequest(BatchRequest request, long requestId) throws JacksonException {
         String payload = objectMapper.writeValueAsString(request.getRequests());
         forceOpenConnection();
         log.debug("Sending batch request: {}", payload);
@@ -293,6 +295,9 @@ public class LongLivingWebSocketService implements Web3jService {
         WebSocketRequest request = getAndRemoveRequest(replyId);
         try {
             Object reply = objectMapper.convertValue(replyJson, request.getResponseType());
+            if (includeRawResponses && reply instanceof Response<?> response) {
+                response.setRawResponse(replyStr);
+            }
             // Instead of sending a reply to a caller asynchronously we need to process it here
             // to avoid race conditions we need to modify state of this class.
             if (reply instanceof EthSubscribe subscribeReply) {
@@ -300,7 +305,7 @@ public class LongLivingWebSocketService implements Web3jService {
             }
 
             sendReplyToListener(request, reply);
-        } catch (IllegalArgumentException e) {
+        } catch (JacksonException e) {
             sendExceptionToListener(replyStr, request, e);
         }
     }
@@ -318,11 +323,14 @@ public class LongLivingWebSocketService implements Web3jService {
             for (int i = 0; i < replyJson.size(); i++) {
                 Response<?> response = objectMapper.treeToValue(
                         replyJson.get(i), requests.get(i).getResponseType());
+                if (includeRawResponses) {
+                    response.setRawResponse(replyJson.get(i).toString());
+                }
                 responses.add(response);
             }
 
             sendReplyToListener(webSocketRequests, new BatchResponse(requests, responses));
-        } catch (IllegalArgumentException e) {
+        } catch (JacksonException e) {
             sendExceptionToListener(replyStr, webSocketRequests, e);
         }
     }
@@ -372,7 +380,7 @@ public class LongLivingWebSocketService implements Web3jService {
         request.getOnReply().complete(reply);
     }
 
-    private void sendExceptionToListener(String replyStr, WebSocketRequest request, IllegalArgumentException e) {
+    private void sendExceptionToListener(String replyStr, WebSocketRequest request, JacksonException e) {
         request.getOnReply()
                 .completeExceptionally(new IOException(
                         String.format("Failed to parse '%s' as type %s", replyStr, request.getResponseType()), e));
@@ -416,7 +424,7 @@ public class LongLivingWebSocketService implements Web3jService {
     private JsonNode parseToTree(String replyStr) throws IOException {
         try {
             return objectMapper.readTree(replyStr);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new IOException("Failed to parse incoming WebSocket message", e);
         }
     }
