@@ -24,7 +24,7 @@
         <lombok.version>1.18.48</lombok.version>
 
         <web3j.groupId>org.web3j</web3j.groupId>
-        <web3j.version>6.1.0</web3j.version>
+        <web3j.version>6.2.0</web3j.version>
         <okhttp3.version>5.5.1</okhttp3.version>
 
         <!-- Tests tagged live call a public RPC node. -Dsurefire.excluded.groups= runs them. -->
